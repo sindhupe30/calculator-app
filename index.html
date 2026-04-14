@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Calculator App</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, #1a1a2e, #16213e, #0f3460);
+      font-family: 'Segoe UI', sans-serif;
+    }
+    .calculator {
+      background: rgba(255,255,255,0.05);
+      backdrop-filter: blur(10px);
+      border-radius: 24px;
+      padding: 24px;
+      width: 320px;
+      box-shadow: 0 25px 60px rgba(0,0,0,0.5);
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+    .display {
+      background: rgba(0,0,0,0.3);
+      border-radius: 16px;
+      padding: 20px 16px 12px;
+      margin-bottom: 20px;
+      text-align: right;
+    }
+    .display .expression {
+      color: rgba(255,255,255,0.4);
+      font-size: 14px;
+      min-height: 20px;
+      margin-bottom: 8px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .display .result {
+      color: #fff;
+      font-size: 42px;
+      font-weight: 300;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .buttons {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+    button {
+      border: none;
+      border-radius: 14px;
+      height: 64px;
+      font-size: 18px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: transform 0.1s, opacity 0.1s;
+    }
+    button:active { transform: scale(0.93); opacity: 0.8; }
+    .btn-num {
+      background: rgba(255,255,255,0.1);
+      color: #fff;
+    }
+    .btn-num:hover { background: rgba(255,255,255,0.18); }
+    .btn-op {
+      background: rgba(100, 160, 255, 0.2);
+      color: #7eb8ff;
+    }
+    .btn-op:hover { background: rgba(100, 160, 255, 0.35); }
+    .btn-eq {
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      color: #fff;
+      grid-column: span 2;
+    }
+    .btn-eq:hover { opacity: 0.9; }
+    .btn-clear {
+      background: rgba(255, 100, 100, 0.2);
+      color: #ff8a8a;
+    }
+    .btn-clear:hover { background: rgba(255, 100, 100, 0.35); }
+    .btn-special {
+      background: rgba(255, 200, 100, 0.15);
+      color: #ffd580;
+    }
+    .btn-special:hover { background: rgba(255, 200, 100, 0.28); }
+    .btn-zero { grid-column: span 2; }
+  </style>
+</head>
+<body>
+<div class="calculator">
+  <div class="display">
+    <div class="expression" id="expression"></div>
+    <div class="result" id="result">0</div>
+  </div>
+  <div class="buttons">
+    <button class="btn-clear" onclick="clearAll()">AC</button>
+    <button class="btn-special" onclick="toggleSign()">+/-</button>
+    <button class="btn-special" onclick="percentage()">%</button>
+    <button class="btn-op" onclick="appendOp('/')">÷</button>
+
+    <button class="btn-num" onclick="appendNum('7')">7</button>
+    <button class="btn-num" onclick="appendNum('8')">8</button>
+    <button class="btn-num" onclick="appendNum('9')">9</button>
+    <button class="btn-op" onclick="appendOp('*')">×</button>
+
+    <button class="btn-num" onclick="appendNum('4')">4</button>
+    <button class="btn-num" onclick="appendNum('5')">5</button>
+    <button class="btn-num" onclick="appendNum('6')">6</button>
+    <button class="btn-op" onclick="appendOp('-')">−</button>
+
+    <button class="btn-num" onclick="appendNum('1')">1</button>
+    <button class="btn-num" onclick="appendNum('2')">2</button>
+    <button class="btn-num" onclick="appendNum('3')">3</button>
+    <button class="btn-op" onclick="appendOp('+')">+</button>
+
+    <button class="btn-num btn-zero" onclick="appendNum('0')">0</button>
+    <button class="btn-num" onclick="appendDot()">.</button>
+    <button class="btn-eq" onclick="calculate()">=</button>
+  </div>
+</div>
+
+<script>
+  let current = '0';
+  let expression = '';
+  let justCalculated = false;
+
+  function updateDisplay() {
+    document.getElementById('result').textContent = current;
+    document.getElementById('expression').textContent = expression;
+  }
+
+  function appendNum(num) {
+    if (justCalculated) { current = '0'; expression = ''; justCalculated = false; }
+    current = current === '0' ? num : current + num;
+    updateDisplay();
+  }
+
+  function appendDot() {
+    if (justCalculated) { current = '0'; expression = ''; justCalculated = false; }
+    if (!current.includes('.')) current += '.';
+    updateDisplay();
+  }
+
+  function appendOp(op) {
+    justCalculated = false;
+    expression = (expression || current) + ' ' + op + ' ';
+    current = '0';
+    updateDisplay();
+  }
+
+  function calculate() {
+    if (!expression) return;
+    const full = expression + current;
+    try {
+      const result = Function('"use strict"; return (' + full + ')')();
+      expression = full + ' =';
+      current = parseFloat(result.toFixed(10)).toString();
+      justCalculated = true;
+    } catch(e) {
+      current = 'Error';
+    }
+    updateDisplay();
+  }
+
+  function clearAll() {
+    current = '0'; expression = ''; justCalculated = false;
+    updateDisplay();
+  }
+
+  function toggleSign() {
+    current = (parseFloat(current) * -1).toString();
+    updateDisplay();
+  }
+
+  function percentage() {
+    current = (parseFloat(current) / 100).toString();
+    updateDisplay();
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key >= '0' && e.key <= '9') appendNum(e.key);
+    else if (e.key === '.') appendDot();
+    else if (['+','-','*','/'].includes(e.key)) appendOp(e.key);
+    else if (e.key === 'Enter' || e.key === '=') calculate();
+    else if (e.key === 'Escape') clearAll();
+    else if (e.key === 'Backspace') {
+      current = current.length > 1 ? current.slice(0,-1) : '0';
+      updateDisplay();
+    }
+  });
+</script>
+</body>
+</html>
